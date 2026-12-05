@@ -1,4 +1,4 @@
-package com.smartserve.table.entity;
+package com.smartserve.diningtable.entity;
 
 import com.smartserve.common.entity.BaseEntity;
 import com.smartserve.restaurant.entity.Restaurant;
@@ -14,6 +14,10 @@ import lombok.Setter;
                 @UniqueConstraint(
                         name = "uk_restaurant_table_number",
                         columnNames = {"restaurant_id", "table_number"}
+                ),
+                @UniqueConstraint(
+                        name = "uk_dining_table_qr_token",
+                        columnNames = "qr_token"
                 )
         }
 )
@@ -27,13 +31,17 @@ public class DiningTable extends BaseEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "restaurant_id", nullable = false)
+    @JoinColumn(
+            name = "restaurant_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_dining_table_restaurant")
+    )
     private Restaurant restaurant;
 
     @Column(name = "table_number", nullable = false, length = 20)
     private String tableNumber;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(name = "qr_token", nullable = false, length = 100)
     private String qrToken;
 
     private Integer capacity;
@@ -42,4 +50,3 @@ public class DiningTable extends BaseEntity {
     @Column(nullable = false, length = 20)
     private TableStatus status = TableStatus.AVAILABLE;
 }
-
