@@ -7,7 +7,15 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "restaurants")
+@Table(
+        name = "restaurants",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_restaurant_name",
+                        columnNames = "name"
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,7 +25,7 @@ public class Restaurant extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 150)
+    @Column(name = "name", nullable = false, length = 150)
     private String name;
 
     @Column(length = 255)

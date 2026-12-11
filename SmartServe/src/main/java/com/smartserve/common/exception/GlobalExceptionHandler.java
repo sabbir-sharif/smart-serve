@@ -19,8 +19,10 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Translates application, validation, and web framework exceptions into consistent {@link ApiResponse} payloads.
@@ -28,6 +30,8 @@ import java.util.Map;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Set<String> PRESENCE_CONSTRAINT_CODES = Set.of("NotNull", "NotBlank", "NotEmpty");
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiResponse<Void>> handleApiException(ApiException ex) {
@@ -39,12 +43,17 @@ public class GlobalExceptionHandler {
             MethodArgumentNotValidException ex
     ) {
         Map<String, String> errors = new LinkedHashMap<>();
-        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
-            String message = fieldError.getDefaultMessage() != null
-                    ? fieldError.getDefaultMessage()
-                    : "Invalid value";
-            errors.putIfAbsent(fieldError.getField(), message);
-        }
+        ex.getBindingResult().getFieldErrors().stream()
+                .sorted(Comparator
+                        .comparingInt((FieldError fe) -> constraintPriority(fe.getCode()))
+                        .thenComparing(FieldError::getField)
+                        .thenComparing(fe -> fe.getDefaultMessage() != null ? fe.getDefaultMessage() : ""))
+                .forEach(fieldError -> {
+                    String message = fieldError.getDefaultMessage() != null
+                            ? fieldError.getDefaultMessage()
+                            : "Invalid value";
+                    errors.putIfAbsent(fieldError.getField(), message);
+                });
         ex.getBindingResult().getGlobalErrors().forEach(objectError -> {
             String message = objectError.getDefaultMessage() != null
                     ? objectError.getDefaultMessage()
@@ -131,6 +140,10 @@ public class GlobalExceptionHandler {
                 "An unexpected internal error occurred",
                 null
         );
+    }
+
+    private int constraintPriority(String constraintCode) {
+        return constraintCode != null && PRESENCE_CONSTRAINT_CODES.contains(constraintCode) ? 0 : 1;
     }
 
     private <T> ResponseEntity<ApiResponse<T>> buildErrorResponse(HttpStatus status, String message, T body) {
